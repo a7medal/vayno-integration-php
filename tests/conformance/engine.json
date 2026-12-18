@@ -1,0 +1,8986 @@
+{
+ "description": "What a private run sends and concludes. Written by the TypeScript engine (UPDATE_CONFORMANCE=1); every other engine must match it.",
+ "now": "2026-12-01T10:00:00.123Z",
+ "cases": [
+  {
+   "name": "a rich JSON request with transforms, lists and a template",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "merchant": {
+       "from": "credentials.merchant"
+      },
+      "txn.msisdn": {
+       "from": "input.phone",
+       "transform": [
+        "digits_only",
+        "country:222"
+       ]
+      },
+      "txn.amount": {
+       "from": "input.amount"
+      },
+      "txn.currency": {
+       "from": "input.currency",
+       "map": {
+        "MRU": "929"
+       }
+      },
+      "txn.label": {
+       "template": "{input.name} · {input.currency}",
+       "transform": [
+        "upper"
+       ]
+      },
+      "txn.blank": {
+       "template": "{input.note} {input.missing}"
+      },
+      "txn.fallback": {
+       "from": "input.missing",
+       "default": "n/a"
+      },
+      "txn.fixed": {
+       "const": true
+      },
+      "txn.at": {
+       "from": "timestamp.unix"
+      },
+      "txn.op": {
+       "from": "operation.id",
+       "transform": [
+        "prefix:OP ",
+        "suffix:!"
+       ]
+      },
+      "txn.plus": {
+       "from": "input.phone",
+       "transform": [
+        "prefix_plus"
+       ]
+      },
+      "note": {
+       "from": "input.note"
+      },
+      "customer": {
+       "from": "input.customer"
+      },
+      "tags": {
+       "from": "input.tags"
+      },
+      "lines": {
+       "from": "input.lines",
+       "items": {
+        "code": {
+         "from": "item.sku",
+         "transform": [
+          "lower"
+         ]
+        },
+        "n.q": {
+         "from": "item.qty",
+         "transform": [
+          "to_string"
+         ]
+        },
+        "p": {
+         "from": "item.price"
+        },
+        "cur": {
+         "from": "input.currency"
+        }
+       }
+      }
+     },
+     "order": [
+      "txn.amount",
+      "txn.msisdn",
+      "merchant"
+     ],
+     "headers": {
+      "X-Merchant": {
+       "from": "credentials.merchant"
+      },
+      "X-When": {
+       "from": "timestamp.iso"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "idempotency_header": "Idempotency-Key"
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "X-Merchant": "M-100",
+       "X-When": "2026-12-01T10:00:00.123Z",
+       "Content-Type": "application/json",
+       "Idempotency-Key": "op-123",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"txn\":{\"amount\":12750.5,\"msisdn\":\"22246918370\",\"currency\":\"929\",\"label\":\"ALI OULD AHMED · MRU\",\"fallback\":\"n/a\",\"fixed\":true,\"at\":1796119200,\"op\":\"OP op-123!\",\"plus\":\"+046 91-83.70\"},\"merchant\":\"M-100\",\"note\":\"a b+c&d=e!'()*~é تم 😀\",\"customer\":{\"first\":\"Sidi\",\"secret_code\":\"code-998877\"},\"tags\":[\"x\",\"y\"],\"lines\":[{\"code\":\"a1\",\"n\":{\"q\":\"2\"},\"p\":0.1,\"cur\":\"MRU\"},{\"code\":\"b2\",\"n\":{\"q\":\"1\"},\"p\":100,\"cur\":\"MRU\"}]}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "a form body with every awkward character, basic auth",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "basic",
+     "username": "merchant",
+     "password": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "form",
+     "body": {
+      "note": {
+       "from": "input.note"
+      },
+      "amount": {
+       "from": "input.amount"
+      },
+      "flag": {
+       "const": false
+      },
+      "a b*": {
+       "const": "x y*~"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/x-www-form-urlencoded",
+       "Authorization": "Basic TS0xMDA6c2VjcmV0LXRva2VuLUE="
+      },
+      "body": "note=a+b%2Bc%26d%3De%21%27%28%29*%7E%C3%A9+%D8%AA%D9%85+%F0%9F%98%80&amount=12750.5&flag=false&a+b*=x+y*%7E"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "path placeholders, an existing query and a key in the query",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "api_key",
+     "in": "query",
+     "name": "api key",
+     "credential": "token"
+    },
+    "request": {
+     "method": "GET",
+     "path": "/invoices/{input.id}/pay?v=1&note=a b",
+     "format": "json",
+     "body": {
+      "ignored": {
+       "const": 1
+      }
+     },
+     "query": {
+      "q": {
+       "from": "input.note"
+      },
+      "v": {
+       "const": 2
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://api.a.example.com/v2/invoices/INV%207%2F2%3Fx/pay?v=2&note=a+b&q=a+b%2Bc%26d%3De%21%27%28%29*%7E%C3%A9+%D8%AA%D9%85+%F0%9F%98%80&api+key=secret-token-A",
+      "headers": {},
+      "body": null
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "a key in a header",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "api_key",
+     "in": "header",
+     "name": "X-Api-Key",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "X-Api-Key": "secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "hmac SHA-256 base64 with a timestamp header",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "key",
+      "label": "Key",
+      "secret": true
+     }
+    ],
+    "auth": {
+     "type": "hmac",
+     "secret": "key",
+     "header": "X-Signature",
+     "algorithm": "SHA-256",
+     "encoding": "base64",
+     "payload": "{method}|{path}|{query}|{body}|{timestamp}",
+     "timestamp_header": "X-Time"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/pay/{input.name}",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     },
+     "query": {
+      "a": {
+       "from": "input.note"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "key": "hmac-secret"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/pay/Ali%20Ould%20Ahmed?a=a+b%2Bc%26d%3De%21%27%28%29*%7E%C3%A9+%D8%AA%D9%85+%F0%9F%98%80",
+      "headers": {
+       "Content-Type": "application/json",
+       "X-Signature": "RZn6MwHpfGawyZXEk7ub0wvVKU+ro3fh/YGVQUVmLec=",
+       "X-Time": "1796119200"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "hmac SHA-512 hex with a prefix",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "key",
+      "label": "Key",
+      "secret": true
+     }
+    ],
+    "auth": {
+     "type": "hmac",
+     "secret": "key",
+     "header": "X-Signature",
+     "algorithm": "SHA-512",
+     "encoding": "hex",
+     "payload": "{method}|{path}|{query}|{body}|{timestamp}",
+     "prefix": "v1="
+    },
+    "request": {
+     "method": "POST",
+     "path": "/pay/{input.name}",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     },
+     "query": {
+      "a": {
+       "from": "input.note"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "key": "hmac-secret"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/pay/Ali%20Ould%20Ahmed?a=a+b%2Bc%26d%3De%21%27%28%29*%7E%C3%A9+%D8%AA%D9%85+%F0%9F%98%80",
+      "headers": {
+       "Content-Type": "application/json",
+       "X-Signature": "v1=e1f4993207828eaec6550303784d463e514083fae52a6e8ab4765f9268af9697a419453bf1f33b205c21df41423bf4a713527f2419055b3b4ec537f6495a5418"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "hmac SHA-1 hex",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "key",
+      "label": "Key",
+      "secret": true
+     }
+    ],
+    "auth": {
+     "type": "hmac",
+     "secret": "key",
+     "header": "X-Signature",
+     "algorithm": "SHA-1",
+     "encoding": "hex",
+     "payload": "{method}|{path}|{query}|{body}|{timestamp}"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/pay/{input.name}",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     },
+     "query": {
+      "a": {
+       "from": "input.note"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "key": "hmac-secret"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/pay/Ali%20Ould%20Ahmed?a=a+b%2Bc%26d%3De%21%27%28%29*%7E%C3%A9+%D8%AA%D9%85+%F0%9F%98%80",
+      "headers": {
+       "Content-Type": "application/json",
+       "X-Signature": "cc03d0f174a70d353e55a3110e9f98165b3d8156"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "oauth2 asks for a token first",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "cid",
+      "label": "Id",
+      "secret": false
+     },
+     {
+      "name": "csecret",
+      "label": "Secret",
+      "secret": true
+     }
+    ],
+    "auth": {
+     "type": "oauth2",
+     "token_url": {
+      "test": "https://sandbox.a.example.com/t",
+      "live": "https://api.a.example.com/oauth/token"
+     },
+     "client_id": "cid",
+     "client_secret": "csecret",
+     "scope": "pay write"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "cid": "client-1",
+    "csecret": "client-secret-xyz"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 200,
+     "body": "{\"access_token\":\"tok-abc\"}"
+    },
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/oauth/token",
+      "headers": {
+       "Content-Type": "application/x-www-form-urlencoded",
+       "Authorization": "Basic Y2xpZW50LTE6Y2xpZW50LXNlY3JldC14eXo="
+      },
+      "body": "grant_type=client_credentials&scope=pay+write"
+     },
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer tok-abc"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "a refused token: the operation is not sent",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "cid",
+      "label": "Id",
+      "secret": false
+     },
+     {
+      "name": "csecret",
+      "label": "Secret",
+      "secret": true
+     }
+    ],
+    "auth": {
+     "type": "oauth2",
+     "token_url": {
+      "test": "https://sandbox.a.example.com/t",
+      "live": "https://api.a.example.com/oauth/token"
+     },
+     "client_id": "cid",
+     "client_secret": "csecret",
+     "scope": "pay write"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "cid": "client-1",
+    "csecret": "client-secret-xyz"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 401,
+     "body": "{}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/oauth/token",
+      "headers": {
+       "Content-Type": "application/x-www-form-urlencoded",
+       "Authorization": "Basic Y2xpZW50LTE6Y2xpZW50LXNlY3JldC14eXo="
+      },
+      "body": "grant_type=client_credentials&scope=pay+write"
+     }
+    ],
+    "result": {
+     "status": "failed",
+     "code": "not_sent",
+     "message": "The request was not sent: token refused: HTTP 401"
+    }
+   }
+  },
+  {
+   "name": "an XML request and answer",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/xml",
+     "format": "xml",
+     "body": {
+      "Txn.Phone": {
+       "from": "input.phone",
+       "transform": [
+        "digits_only"
+       ]
+      },
+      "Txn.Sum": {
+       "from": "input.amount"
+      },
+      "Txn.Memo": {
+       "from": "input.note"
+      },
+      "Txn.Line": {
+       "from": "input.lines",
+       "items": {
+        "Sku": {
+         "from": "item.sku"
+        }
+       }
+      }
+     },
+     "order": [
+      "Txn.Sum",
+      "Txn.Phone"
+     ]
+    },
+    "response": {
+     "format": "xml",
+     "success": {
+      "status": [
+       200
+      ],
+      "path": "R.Status",
+      "equals": [
+       "0"
+      ]
+     },
+     "reference": "R.Tx",
+     "output": {
+      "payment_id": {
+       "path": "R.Id"
+      },
+      "echo": {
+       "path": "R.Memo"
+      },
+      "total": {
+       "path": "R.@total"
+      },
+      "refs": {
+       "path": "R.Ref"
+      },
+      "items": {
+       "path": "R.Item",
+       "fields": {
+        "sku": {
+         "path": "@sku"
+        },
+        "qty": {
+         "path": "Q"
+        }
+       }
+      },
+      "meta": {
+       "path": "R.Meta"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 200,
+     "body": "<?xml version=\"1.0\"?><!-- c --><R total=\"12.5\"><Status>0</Status><Tx>TX-9</Tx><Id>p&#x31;&amp;&lt;</Id><Memo><![CDATA[<raw> & تم]]></Memo><Ref>one</Ref><Item sku=\"A\"><Q>2</Q></Item><Item sku=\"B\"><Q>x</Q></Item><Meta/></R>"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/xml",
+      "headers": {
+       "Content-Type": "application/xml; charset=utf-8",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Txn><Sum>12750.5</Sum><Phone>046918370</Phone><Memo>a b+c&amp;d=e!&apos;()*~é تم 😀</Memo><Line><Sku>A1</Sku></Line><Line><Sku>B2</Sku></Line></Txn>"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "TX-9",
+     "output": {
+      "payment_id": "p1&<",
+      "total": 12.5,
+      "echo": "<raw> & تم",
+      "items": [
+       {
+        "sku": "A",
+        "qty": 2
+       },
+       {
+        "sku": "B"
+       }
+      ],
+      "refs": [
+       "one"
+      ],
+      "meta": {}
+     }
+    }
+   }
+  },
+  {
+   "name": "an XML verdict that refuses",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/xml",
+     "format": "xml",
+     "body": {
+      "Txn.Phone": {
+       "from": "input.phone",
+       "transform": [
+        "digits_only"
+       ]
+      },
+      "Txn.Sum": {
+       "from": "input.amount"
+      },
+      "Txn.Memo": {
+       "from": "input.note"
+      },
+      "Txn.Line": {
+       "from": "input.lines",
+       "items": {
+        "Sku": {
+         "from": "item.sku"
+        }
+       }
+      }
+     },
+     "order": [
+      "Txn.Sum",
+      "Txn.Phone"
+     ]
+    },
+    "response": {
+     "format": "xml",
+     "success": {
+      "status": [
+       200
+      ],
+      "path": "R.Status",
+      "equals": [
+       "0"
+      ]
+     },
+     "reference": "R.Tx",
+     "output": {
+      "payment_id": {
+       "path": "R.Id"
+      },
+      "echo": {
+       "path": "R.Memo"
+      },
+      "total": {
+       "path": "R.@total"
+      },
+      "refs": {
+       "path": "R.Ref"
+      },
+      "items": {
+       "path": "R.Item",
+       "fields": {
+        "sku": {
+         "path": "@sku"
+        },
+        "qty": {
+         "path": "Q"
+        }
+       }
+      },
+      "meta": {
+       "path": "R.Meta"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 200,
+     "body": "<?xml version=\"1.0\"?><!-- c --><R total=\"12.5\"><Status>5</Status><Tx>TX-9</Tx><Id>p&#x31;&amp;&lt;</Id><Memo><![CDATA[<raw> & تم]]></Memo><Ref>one</Ref><Item sku=\"A\"><Q>2</Q></Item><Item sku=\"B\"><Q>x</Q></Item><Meta/></R>"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/xml",
+      "headers": {
+       "Content-Type": "application/xml; charset=utf-8",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Txn><Sum>12750.5</Sum><Phone>046918370</Phone><Memo>a b+c&amp;d=e!&apos;()*~é تم 😀</Memo><Line><Sku>A1</Sku></Line><Line><Sku>B2</Sku></Line></Txn>"
+     }
+    ],
+    "result": {
+     "status": "failed",
+     "code": "provider_rejected",
+     "message": "Provider code 5"
+    }
+   }
+  },
+  {
+   "name": "XML with a document type is not understood",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/xml",
+     "format": "xml",
+     "body": {
+      "Txn.Phone": {
+       "from": "input.phone",
+       "transform": [
+        "digits_only"
+       ]
+      },
+      "Txn.Sum": {
+       "from": "input.amount"
+      },
+      "Txn.Memo": {
+       "from": "input.note"
+      },
+      "Txn.Line": {
+       "from": "input.lines",
+       "items": {
+        "Sku": {
+         "from": "item.sku"
+        }
+       }
+      }
+     },
+     "order": [
+      "Txn.Sum",
+      "Txn.Phone"
+     ]
+    },
+    "response": {
+     "format": "xml",
+     "success": {
+      "status": [
+       200
+      ],
+      "path": "R.Status",
+      "equals": [
+       "0"
+      ]
+     },
+     "reference": "R.Tx",
+     "output": {
+      "payment_id": {
+       "path": "R.Id"
+      },
+      "echo": {
+       "path": "R.Memo"
+      },
+      "total": {
+       "path": "R.@total"
+      },
+      "refs": {
+       "path": "R.Ref"
+      },
+      "items": {
+       "path": "R.Item",
+       "fields": {
+        "sku": {
+         "path": "@sku"
+        },
+        "qty": {
+         "path": "Q"
+        }
+       }
+      },
+      "meta": {
+       "path": "R.Meta"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 200,
+     "body": "<!DOCTYPE r><R><Status>0</Status></R>"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/xml",
+      "headers": {
+       "Content-Type": "application/xml; charset=utf-8",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Txn><Sum>12750.5</Sum><Phone>046918370</Phone><Memo>a b+c&amp;d=e!&apos;()*~é تم 😀</Memo><Line><Sku>A1</Sku></Line><Line><Sku>B2</Sku></Line></Txn>"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "The answer could not be understood"
+    }
+   }
+  },
+  {
+   "name": "broken XML is not understood",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/xml",
+     "format": "xml",
+     "body": {
+      "Txn.Phone": {
+       "from": "input.phone",
+       "transform": [
+        "digits_only"
+       ]
+      },
+      "Txn.Sum": {
+       "from": "input.amount"
+      },
+      "Txn.Memo": {
+       "from": "input.note"
+      },
+      "Txn.Line": {
+       "from": "input.lines",
+       "items": {
+        "Sku": {
+         "from": "item.sku"
+        }
+       }
+      }
+     },
+     "order": [
+      "Txn.Sum",
+      "Txn.Phone"
+     ]
+    },
+    "response": {
+     "format": "xml",
+     "success": {
+      "status": [
+       200
+      ],
+      "path": "R.Status",
+      "equals": [
+       "0"
+      ]
+     },
+     "reference": "R.Tx",
+     "output": {
+      "payment_id": {
+       "path": "R.Id"
+      },
+      "echo": {
+       "path": "R.Memo"
+      },
+      "total": {
+       "path": "R.@total"
+      },
+      "refs": {
+       "path": "R.Ref"
+      },
+      "items": {
+       "path": "R.Item",
+       "fields": {
+        "sku": {
+         "path": "@sku"
+        },
+        "qty": {
+         "path": "Q"
+        }
+       }
+      },
+      "meta": {
+       "path": "R.Meta"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 200,
+     "body": "<R><Status>0</R>"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/xml",
+      "headers": {
+       "Content-Type": "application/xml; charset=utf-8",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Txn><Sum>12750.5</Sum><Phone>046918370</Phone><Memo>a b+c&amp;d=e!&apos;()*~é تم 😀</Memo><Line><Sku>A1</Sku></Line><Line><Sku>B2</Sku></Line></Txn>"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "The answer could not be understood"
+    }
+   }
+  },
+  {
+   "name": "the answer is shaped to the output and secrets are hidden",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       201
+      ],
+      "path": "data.code",
+      "equals": [
+       "0",
+       "true"
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "state": {
+       "path": "data.state",
+       "map": {
+        "W": "pending",
+        "D": "done"
+       }
+      },
+      "total": {
+       "path": "data.total"
+      },
+      "count": {
+       "path": "data.count"
+      },
+      "ok": {
+       "path": "data.ok"
+      },
+      "echo": {
+       "path": "data.echo"
+      },
+      "code": {
+       "path": "data.pin"
+      },
+      "short": {
+       "path": "data.short"
+      },
+      "items": {
+       "path": "data.items",
+       "fields": {
+        "sku": {
+         "path": "s"
+        },
+        "qty": {
+         "path": "q"
+        }
+       }
+      },
+      "refs": {
+       "path": "data.refs"
+      },
+      "meta": {
+       "path": "data.meta"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "status": {
+     "method": "GET",
+     "path": "/s",
+     "state_path": "st",
+     "succeeded": [
+      "ok"
+     ],
+     "failed": [],
+     "wait": false
+    }
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"code\":0,\"id\":123456,\"state\":\"D\",\"total\":\" 10.50 \",\"count\":\"3\",\"ok\":\"false\",\"echo\":\"token=secret-token-A phone=046 91-83.70 m=M-100 code-998877\",\"pin\":\"123_ab-9\",\"short\":\"ab😀\",\"items\":[{\"s\":\"A\",\"q\":\"1\"},{\"s\":\"B\",\"q\":\"1.5\"},\"no\"],\"refs\":\"single\",\"meta\":{\"a\":\"secret-token-A\",\"n\":\"2\",\"extra\":[]},\"tx\":\"T\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T",
+     "output": {
+      "payment_id": "123456",
+      "state": "done",
+      "total": 10.5,
+      "count": 3,
+      "ok": false,
+      "echo": "token=•••• phone=•••• m=M-100 ••••",
+      "code": "123_ab-9",
+      "items": [
+       {
+        "sku": "A",
+        "qty": 1
+       },
+       {
+        "sku": "B"
+       },
+       {}
+      ],
+      "refs": [
+       "single"
+      ],
+      "meta": {
+       "a": "••••",
+       "n": 2
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "values that do not fit are left out",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       201
+      ],
+      "path": "data.code",
+      "equals": [
+       "0",
+       "true"
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "state": {
+       "path": "data.state",
+       "map": {
+        "W": "pending",
+        "D": "done"
+       }
+      },
+      "total": {
+       "path": "data.total"
+      },
+      "count": {
+       "path": "data.count"
+      },
+      "ok": {
+       "path": "data.ok"
+      },
+      "echo": {
+       "path": "data.echo"
+      },
+      "code": {
+       "path": "data.pin"
+      },
+      "short": {
+       "path": "data.short"
+      },
+      "items": {
+       "path": "data.items",
+       "fields": {
+        "sku": {
+         "path": "s"
+        },
+        "qty": {
+         "path": "q"
+        }
+       }
+      },
+      "refs": {
+       "path": "data.refs"
+      },
+      "meta": {
+       "path": "data.meta"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "status": {
+     "method": "GET",
+     "path": "/s",
+     "state_path": "st",
+     "succeeded": [
+      "ok"
+     ],
+     "failed": [],
+     "wait": false
+    }
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"code\":\"true\",\"id\":123456,\"state\":\"Z\",\"total\":\"0x\",\"count\":\"2.5\",\"ok\":\"yes\",\"echo\":\"token=secret-token-A phone=046 91-83.70 m=M-100 code-998877\",\"pin\":\"١٢٣\",\"short\":\"abcd\",\"items\":[{\"s\":\"A\",\"q\":\"1\"},{\"s\":\"B\",\"q\":\"1.5\"},\"no\"],\"refs\":\"single\",\"meta\":{\"a\":\"secret-token-A\",\"n\":\"2\",\"extra\":[]},\"tx\":\"T\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T",
+     "output": {
+      "payment_id": "123456",
+      "echo": "token=•••• phone=•••• m=M-100 ••••",
+      "items": [
+       {
+        "sku": "A",
+        "qty": 1
+       },
+       {
+        "sku": "B"
+       },
+       {}
+      ],
+      "refs": [
+       "single"
+      ],
+      "meta": {
+       "a": "••••",
+       "n": 2
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "a verdict outside the list is a refusal",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       201
+      ],
+      "path": "data.code",
+      "equals": [
+       "0",
+       "true"
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "state": {
+       "path": "data.state",
+       "map": {
+        "W": "pending",
+        "D": "done"
+       }
+      },
+      "total": {
+       "path": "data.total"
+      },
+      "count": {
+       "path": "data.count"
+      },
+      "ok": {
+       "path": "data.ok"
+      },
+      "echo": {
+       "path": "data.echo"
+      },
+      "code": {
+       "path": "data.pin"
+      },
+      "short": {
+       "path": "data.short"
+      },
+      "items": {
+       "path": "data.items",
+       "fields": {
+        "sku": {
+         "path": "s"
+        },
+        "qty": {
+         "path": "q"
+        }
+       }
+      },
+      "refs": {
+       "path": "data.refs"
+      },
+      "meta": {
+       "path": "data.meta"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "status": {
+     "method": "GET",
+     "path": "/s",
+     "state_path": "st",
+     "succeeded": [
+      "ok"
+     ],
+     "failed": [],
+     "wait": false
+    }
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"code\":9,\"id\":123456,\"state\":\"D\",\"total\":\" 10.50 \",\"count\":\"3\",\"ok\":\"false\",\"echo\":\"token=secret-token-A phone=046 91-83.70 m=M-100 code-998877\",\"pin\":\"123_ab-9\",\"short\":\"ab😀\",\"items\":[{\"s\":\"A\",\"q\":\"1\"},{\"s\":\"B\",\"q\":\"1.5\"},\"no\"],\"refs\":\"single\",\"meta\":{\"a\":\"secret-token-A\",\"n\":\"2\",\"extra\":[]},\"tx\":\"T\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "failed",
+     "code": "provider_rejected",
+     "message": "Provider code 9"
+    }
+   }
+  },
+  {
+   "name": "no verdict at all is unknown",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       201
+      ],
+      "path": "data.code",
+      "equals": [
+       "0",
+       "true"
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "state": {
+       "path": "data.state",
+       "map": {
+        "W": "pending",
+        "D": "done"
+       }
+      },
+      "total": {
+       "path": "data.total"
+      },
+      "count": {
+       "path": "data.count"
+      },
+      "ok": {
+       "path": "data.ok"
+      },
+      "echo": {
+       "path": "data.echo"
+      },
+      "code": {
+       "path": "data.pin"
+      },
+      "short": {
+       "path": "data.short"
+      },
+      "items": {
+       "path": "data.items",
+       "fields": {
+        "sku": {
+         "path": "s"
+        },
+        "qty": {
+         "path": "q"
+        }
+       }
+      },
+      "refs": {
+       "path": "data.refs"
+      },
+      "meta": {
+       "path": "data.meta"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "status": {
+     "method": "GET",
+     "path": "/s",
+     "state_path": "st",
+     "succeeded": [
+      "ok"
+     ],
+     "failed": [],
+     "wait": false
+    }
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "The answer could not be understood"
+    }
+   }
+  },
+  {
+   "name": "a refusal hides the secret in its message",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 400,
+     "body": "{\"error\":{\"message\":\"bad token secret-token-A for 046 91-83.70\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "failed",
+     "code": "provider_rejected",
+     "message": "bad token •••• for ••••"
+    }
+   }
+  },
+  {
+   "name": "a refusal without a message",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 404,
+     "body": "<html>"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "failed",
+     "code": "provider_rejected",
+     "message": "HTTP 404"
+    }
+   }
+  },
+  {
+   "name": "408 is unknown",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 408,
+     "body": "{}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "HTTP 408"
+    }
+   }
+  },
+  {
+   "name": "500 is unknown",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 500,
+     "body": "{}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "HTTP 500"
+    }
+   }
+  },
+  {
+   "name": "a redirect is unknown",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 302,
+     "body": ""
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "HTTP 302"
+    }
+   }
+  },
+  {
+   "name": "no answer is unknown",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "error": true
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "The provider did not answer"
+    }
+   }
+  },
+  {
+   "name": "accepted but unreadable stays accepted",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "not json"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "output": {}
+    }
+   }
+  },
+  {
+   "name": "a definition that waits is pending",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "status": {
+     "method": "GET",
+     "path": "/s",
+     "state_path": "st",
+     "succeeded": [
+      "ok"
+     ],
+     "failed": [],
+     "wait": true
+    }
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     },
+     "pending": true
+    }
+   }
+  },
+  {
+   "name": "a missing credential sends nothing",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [],
+   "expected": {
+    "requests": [],
+    "result": {
+     "status": "failed",
+     "code": "not_sent",
+     "message": "The request was not sent: missing credential: merchant"
+    }
+   }
+  },
+  {
+   "name": "a missing path value sends nothing",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/x/{input.missing}",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [],
+   "expected": {
+    "requests": [],
+    "result": {
+     "status": "failed",
+     "code": "not_sent",
+     "message": "The request was not sent: missing path value: missing"
+    }
+   }
+  },
+  {
+   "name": "a local address sends nothing",
+   "spec": {
+    "base_url": {
+     "test": "https://a.example.com",
+     "live": "http://127.0.0.1"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [],
+   "expected": {
+    "requests": [],
+    "result": {
+     "status": "failed",
+     "code": "not_sent",
+     "message": "The request was not sent: address not allowed"
+    }
+   }
+  },
+  {
+   "name": "a number written every way JavaScript writes it",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/payments",
+     "format": "json",
+     "body": {
+      "a": {
+       "const": 0.1
+      },
+      "b": {
+       "const": 1e+21
+      },
+      "d": {
+       "const": 0.000001
+      },
+      "e": {
+       "const": 1.5e-7
+      },
+      "f": {
+       "const": 100
+      },
+      "g": {
+       "const": -0.000123
+      },
+      "h": {
+       "from": "input.note",
+       "transform": [
+        "to_number"
+       ]
+      },
+      "i": {
+       "from": "input.amount",
+       "transform": [
+        "to_string",
+        "suffix: MRU"
+       ]
+      },
+      "j": {
+       "const": " 42 ",
+       "transform": [
+        "to_number"
+       ]
+      },
+      "k": {
+       "template": "{input.amount}/{input.lines.length}"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"tx\":\"T1\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/payments",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"a\":0.1,\"b\":1e+21,\"d\":0.000001,\"e\":1.5e-7,\"f\":100,\"g\":-0.000123,\"h\":null,\"i\":\"12750.5 MRU\",\"j\":42,\"k\":\"12750.5/2\"}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "providerReference": "T1",
+     "output": {
+      "payment_id": "p1"
+     }
+    }
+   }
+  },
+  {
+   "name": "a session step, then the operation",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/s/{step.login.sid}/pay",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     },
+     "headers": {
+      "X-Session": {
+       "from": "step.login.sid"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "echo": {
+       "path": "data.echo"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "steps": [
+     {
+      "name": "login",
+      "method": "POST",
+      "path": "/login",
+      "success": [
+       200
+      ],
+      "headers": {
+       "X-Key": {
+        "from": "credentials.token"
+       }
+      },
+      "body": {
+       "m": {
+        "from": "credentials.merchant"
+       }
+      },
+      "outputs": {
+       "sid": "session.id"
+      }
+     }
+    ]
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 200,
+     "body": "{\"session\":{\"id\":\"SESSION-77 x\"}}"
+    },
+    {
+     "status": 201,
+     "body": "{\"data\":{\"id\":\"p1\",\"echo\":\"sid SESSION-77 x\"}}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/login",
+      "headers": {
+       "X-Key": "secret-token-A",
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"m\":\"M-100\"}"
+     },
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/s/SESSION-77%20x/pay",
+      "headers": {
+       "X-Session": "SESSION-77 x",
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"value\":12750.5}"
+     }
+    ],
+    "result": {
+     "status": "succeeded",
+     "output": {
+      "payment_id": "p1",
+      "echo": "sid ••••"
+     }
+    }
+   }
+  },
+  {
+   "name": "a refused step fails the operation",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/s/{step.login.sid}/pay",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     },
+     "headers": {
+      "X-Session": {
+       "from": "step.login.sid"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "echo": {
+       "path": "data.echo"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "steps": [
+     {
+      "name": "login",
+      "method": "POST",
+      "path": "/login",
+      "success": [
+       200
+      ],
+      "headers": {
+       "X-Key": {
+        "from": "credentials.token"
+       }
+      },
+      "body": {
+       "m": {
+        "from": "credentials.merchant"
+       }
+      },
+      "outputs": {
+       "sid": "session.id"
+      }
+     }
+    ]
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 403,
+     "body": "{}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/login",
+      "headers": {
+       "X-Key": "secret-token-A",
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"m\":\"M-100\"}"
+     }
+    ],
+    "result": {
+     "status": "failed",
+     "code": "step_failed",
+     "message": "Step \"login\": HTTP 403"
+    }
+   }
+  },
+  {
+   "name": "a changing step with no answer is unknown",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/s/{step.login.sid}/pay",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     },
+     "headers": {
+      "X-Session": {
+       "from": "step.login.sid"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "echo": {
+       "path": "data.echo"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "steps": [
+     {
+      "name": "login",
+      "method": "POST",
+      "path": "/login",
+      "success": [
+       200
+      ],
+      "headers": {
+       "X-Key": {
+        "from": "credentials.token"
+       }
+      },
+      "body": {
+       "m": {
+        "from": "credentials.merchant"
+       }
+      },
+      "outputs": {
+       "sid": "session.id"
+      }
+     }
+    ]
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "error": true
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/login",
+      "headers": {
+       "X-Key": "secret-token-A",
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"m\":\"M-100\"}"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "Step \"login\": no answer"
+    }
+   }
+  },
+  {
+   "name": "a reading step with no answer failed",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/s/{step.login.sid}/pay",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     },
+     "headers": {
+      "X-Session": {
+       "from": "step.login.sid"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "echo": {
+       "path": "data.echo"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "steps": [
+     {
+      "name": "login",
+      "method": "GET",
+      "path": "/login",
+      "success": [
+       200
+      ],
+      "headers": {
+       "X-Key": {
+        "from": "credentials.token"
+       }
+      },
+      "body": {
+       "m": {
+        "from": "credentials.merchant"
+       }
+      },
+      "outputs": {
+       "sid": "session.id"
+      }
+     }
+    ]
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "error": true
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://api.a.example.com/v2/login",
+      "headers": {
+       "X-Key": "secret-token-A",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": null
+     }
+    ],
+    "result": {
+     "status": "failed",
+     "code": "step_failed",
+     "message": "Step \"login\": no answer"
+    }
+   }
+  },
+  {
+   "name": "a step without the expected value",
+   "spec": {
+    "base_url": {
+     "test": "https://sandbox.a.example.com",
+     "live": "https://api.a.example.com/v2/"
+    },
+    "credential_fields": [
+     {
+      "name": "token",
+      "label": "Token",
+      "secret": true
+     },
+     {
+      "name": "merchant",
+      "label": "Merchant",
+      "secret": false
+     }
+    ],
+    "auth": {
+     "type": "bearer",
+     "credential": "token"
+    },
+    "request": {
+     "method": "POST",
+     "path": "/s/{step.login.sid}/pay",
+     "format": "json",
+     "body": {
+      "value": {
+       "from": "input.amount"
+      }
+     },
+     "headers": {
+      "X-Session": {
+       "from": "step.login.sid"
+      }
+     }
+    },
+    "response": {
+     "format": "json",
+     "success": {
+      "status": [
+       200,
+       201
+      ]
+     },
+     "reference": "data.tx",
+     "output": {
+      "payment_id": {
+       "path": "data.id"
+      },
+      "echo": {
+       "path": "data.echo"
+      }
+     },
+     "error_message": "error.message"
+    },
+    "timeout_ms": 2000,
+    "steps": [
+     {
+      "name": "login",
+      "method": "POST",
+      "path": "/login",
+      "success": [
+       200
+      ],
+      "headers": {
+       "X-Key": {
+        "from": "credentials.token"
+       }
+      },
+      "body": {
+       "m": {
+        "from": "credentials.merchant"
+       }
+      },
+      "outputs": {
+       "sid": "session.id"
+      }
+     }
+    ]
+   },
+   "input": {
+    "amount": 12750.5,
+    "phone": "046 91-83.70",
+    "name": "Ali Ould Ahmed",
+    "note": "a b+c&d=e!'()*~é تم 😀",
+    "id": "INV 7/2?x",
+    "currency": "MRU",
+    "customer": {
+     "first": "Sidi",
+     "secret_code": "code-998877"
+    },
+    "lines": [
+     {
+      "sku": "A1",
+      "qty": 2,
+      "price": 0.1
+     },
+     {
+      "sku": "B2",
+      "qty": 1,
+      "price": 100
+     }
+    ],
+    "tags": [
+     "x",
+     "y"
+    ]
+   },
+   "credentials": {
+    "token": "secret-token-A",
+    "merchant": "M-100"
+   },
+   "operationId": "op-123",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "phone": {
+      "type": "string",
+      "sensitive": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "first": {
+        "type": "string"
+       },
+       "secret_code": {
+        "type": "string",
+        "sensitive": true
+       }
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        },
+        "price": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "payment_id": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "done"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "echo": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{3}[\\w-]*$",
+      "maxLength": 12
+     },
+     "short": {
+      "type": "string",
+      "maxLength": 3
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sku": {
+         "type": "string"
+        },
+        "qty": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       },
+       "n": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   },
+   "responses": [
+    {
+     "status": 200,
+     "body": "{}"
+    }
+   ],
+   "expected": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://api.a.example.com/v2/login",
+      "headers": {
+       "X-Key": "secret-token-A",
+       "Content-Type": "application/json",
+       "Authorization": "Bearer secret-token-A"
+      },
+      "body": "{\"m\":\"M-100\"}"
+     }
+    ],
+    "result": {
+     "status": "unknown",
+     "code": "outcome_unknown",
+     "message": "Step \"login\": the answer has no \"sid\""
+    }
+   }
+  }
+ ]
+}

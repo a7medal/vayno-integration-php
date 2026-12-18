@@ -1,0 +1,93 @@
+{
+  "description": "Cases every VAYNO Integration library must pass. Change them with the /v1 API.",
+  "webhooks": [
+    {
+      "name": "a fresh, correct signature",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "t=1765000000,v1=df18913da41473208cf5ad623f52b8c34e6c4f53f65e72107d5ea32b4ea021d2",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1765000000,
+      "valid": true
+    },
+    {
+      "name": "exactly at the age limit",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "t=1765000000,v1=df18913da41473208cf5ad623f52b8c34e6c4f53f65e72107d5ea32b4ea021d2",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1765000300,
+      "valid": true
+    },
+    {
+      "name": "older than the limit",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "t=1765000000,v1=df18913da41473208cf5ad623f52b8c34e6c4f53f65e72107d5ea32b4ea021d2",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1765000301,
+      "valid": false
+    },
+    {
+      "name": "dated too far in the future",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "t=1765000000,v1=df18913da41473208cf5ad623f52b8c34e6c4f53f65e72107d5ea32b4ea021d2",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1764999699,
+      "valid": false
+    },
+    {
+      "name": "another secret",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "t=1765000000,v1=df18913da41473208cf5ad623f52b8c34e6c4f53f65e72107d5ea32b4ea021d2",
+      "secret": "whsec_another_secret_000000",
+      "now": 1765000000,
+      "valid": false
+    },
+    {
+      "name": "a changed body",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.failed\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "t=1765000000,v1=df18913da41473208cf5ad623f52b8c34e6c4f53f65e72107d5ea32b4ea021d2",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1765000000,
+      "valid": false
+    },
+    {
+      "name": "no header",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1765000000,
+      "valid": false
+    },
+    {
+      "name": "a malformed header",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "v1=abc",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1765000000,
+      "valid": false
+    },
+    {
+      "name": "an upper case digest",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "t=1765000000,v1=DF18913DA41473208CF5AD623F52B8C34E6C4F53F65E72107D5EA32B4EA021D2",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1765000000,
+      "valid": false
+    },
+    {
+      "name": "no secret configured",
+      "body": "{\"id\":\"evt-1\",\"type\":\"operation.succeeded\",\"created_at\":\"2026-12-01T10:00:00Z\",\"data\":{\"id\":\"op-1\",\"status\":\"succeeded\",\"output\":{\"note\":\"Paiement reçu — تم\"}}}",
+      "signature": "t=1765000000,v1=df18913da41473208cf5ad623f52b8c34e6c4f53f65e72107d5ea32b4ea021d2",
+      "secret": "",
+      "now": 1765000000,
+      "valid": false
+    },
+    {
+      "name": "a signed body that is not JSON",
+      "body": "not json",
+      "signature": "t=1765000000,v1=5df3e45b24d903eb4fd0700e0d656f7e8a614a98c2123bbd711897de5c78a88f",
+      "secret": "whsec_conformance_0123456789",
+      "now": 1765000000,
+      "valid": false
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Vayno\Integration\Cli\Application;
+
+// Installed by Composer, or run from a copy of this repository.
+if (isset($GLOBALS['_composer_autoload_path'])) {
+    require $GLOBALS['_composer_autoload_path'];
+} else {
+    spl_autoload_register(static function (string $class): void {
+        if (str_starts_with($class, 'Vayno\\Integration\\')) {
+            require __DIR__ . '/../src/' . str_replace('\\', '/', substr($class, strlen('Vayno\\Integration\\'))) . '.php';
+        }
+    });
+}
+
+$line = static fn () => rtrim((string) fgets(STDIN), "\r\n");
+
+/** Typed without echo, or read from a pipe. */
+$secret = static function (string $question) use ($line): string {
+    if (!stream_isatty(STDIN)) {
+        return $line();
+    }
+    fwrite(STDERR, $question);
+    if (PHP_OS_FAMILY === 'Windows') {
+        $script = '$s = Read-Host -AsSecureString; [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))';
+
+        return rtrim((string) shell_exec('powershell -NoProfile -Command "' . $script . '"'), "\r\n");
+    }
+    $previous = trim((string) shell_exec('stty -g'));
+    shell_exec('stty -echo');
+    try {
+        return $line();
+    } finally {
+        shell_exec('stty ' . escapeshellarg($previous));
+        fwrite(STDERR, "\n");
+    }
+};
+
+exit((new Application(
+    static fn (string $text) => fwrite(STDOUT, $text . "\n"),
+    static fn (string $text) => fwrite(STDERR, $text . "\n"),
+    $secret,
+    static function (string $question) use ($line): bool {
+        if (!stream_isatty(STDIN)) {
+            return false;
+        }
+        fwrite(STDERR, $question);
+
+        return preg_match('/^(y|yes|o|oui)$/i', trim($line())) === 1;
+    },
+))->run(array_slice($argv, 1)));

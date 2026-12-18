@@ -1,0 +1,29 @@
+{
+    "name": "vayno/integration",
+    "description": "Preview: server library for VAYNO Integration (the service is not open yet)",
+    "license": "MIT",
+    "type": "library",
+    "homepage": "https://integration.vayno-tech.com",
+    "keywords": ["vayno", "integration", "payments", "webhooks", "mauritania", "laravel"],
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*"
+    },
+    "suggest": {
+        "ext-openssl": "Private execution of connections that sign in with a service account (JWT)"
+    },
+    "bin": ["bin/vayno"],
+    "autoload": {
+        "psr-4": { "Vayno\\Integration\\": "src/" }
+    },
+    "scripts": {
+        "test": "php tests/run.php"
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["Vayno\\Integration\\Laravel\\VaynoServiceProvider"]
+        }
+    }
+}
